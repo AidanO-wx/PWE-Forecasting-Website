@@ -1,0 +1,841 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Project WeatherEye Forecasting</title>
+    <style>
+        * { margin: 0; padding: 0; box-sizing: border-box; }
+        body {
+            font-family: 'Arial Black', Arial, sans-serif;
+            background: #5a5a5a;
+            min-height: 100vh;
+            overflow-x: hidden;
+        }
+        .header {
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            padding: 20px 30px;
+            background: #4a4a4a;
+        }
+        .header-left {
+            display: flex;
+            align-items: center;
+        }
+        .utc-time {
+            color: #f4d03f;
+            font-size: 32px;
+            font-weight: 900;
+            font-style: italic;
+            text-shadow: 2px 2px 4px rgba(0,0,0,0.7);
+            letter-spacing: 2px;
+        }
+        .logo {
+            width: 110px; height: 75px; margin-right: 25px;
+            border-radius: 50%;
+            overflow: hidden;
+            display: flex; align-items: center; justify-content: center;
+        }
+        .logo img {
+            width: 100%;
+            height: 100%;
+            object-fit: cover;
+        }
+        .header-title {
+            color: white; font-size: 45px; font-weight: 900;
+            text-transform: uppercase; font-style: italic; letter-spacing: 3px;
+            text-shadow: 3px 3px 6px rgba(0,0,0,0.7);
+        }
+        .yellow { color: #f4d03f; }
+        .container { display: flex; padding: 25px; gap: 25px; max-width: 2000px; margin: 0 auto; }
+        .sidebar { width: 155px; flex-shrink: 0; }
+        .day-button {
+            width: 100%; padding: 15px 10px; margin-bottom: 10px;
+            background: linear-gradient(135deg, #a0a0a0, #808080);
+            border: 3px solid #707070; border-radius: 12px;
+            color: white; font-size: 20px; font-weight: 900;
+            font-style: italic; text-transform: uppercase;
+            cursor: pointer; box-shadow: 0 3px 6px rgba(0,0,0,0.5);
+            transition: all 0.2s; text-align: center;
+        }
+        .day-button:hover { transform: translateX(3px); }
+        .day-button.active {
+            background: linear-gradient(135deg, #f4d03f, #d4b02f);
+            border-color: #f4d03f; color: #1a1a1a;
+        }
+        .main-content { flex: 1; display: flex; flex-direction: column; gap: 25px; min-width: 0; }
+        .category-tabs { display: flex; gap: 20px; }
+        .category-tab {
+            flex: 1; padding: 22px 30px;
+            background: linear-gradient(135deg, #707070, #606060);
+            border: none; border-radius: 30px; color: white;
+            font-size: 38px; font-weight: 900; font-style: italic;
+            text-transform: uppercase; cursor: pointer;
+            box-shadow: 0 5px 10px rgba(0,0,0,0.5);
+            transition: all 0.2s; text-align: center;
+        }
+        .category-tab:hover { transform: translateY(-2px); }
+        .category-tab.active {
+            background: linear-gradient(135deg, #f4d03f, #d4b02f);
+            color: #1a1a1a;
+        }
+        .category-tab.hidden { display: none; }
+        .content-area { display: flex; gap: 25px; overflow: hidden; }
+        .forecast-section {
+            flex: 1;
+            min-width: 0;
+            background: linear-gradient(135deg, #707070, #606060);
+            border-radius: 25px; padding: 35px;
+            box-shadow: 0 5px 12px rgba(0,0,0,0.5);
+        }
+        .forecast-section.full-width {
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            padding: 20px;
+        }
+        .forecast-section.has-flooding {
+            display: flex;
+            gap: 25px;
+        }
+        .layout-flooding { 
+            display: flex;
+            gap: 0;
+            align-items: stretch;
+            height: 100%;
+        }
+        .layout-flooding > .forecast-image {
+            flex: 1;
+        }
+        .layout-severe-detailed {
+            display: grid; 
+            grid-template-columns: repeat(4, 1fr);
+            gap: 18px;
+        }
+        .layout-severe-detailed > :first-child { 
+            grid-column: 1 / -1;
+        }
+        .layout-severe-day3 {
+            display: grid;
+            grid-template-columns: 1.2fr repeat(3, 1fr);
+            grid-template-rows: auto auto;
+            gap: 18px;
+        }
+        .layout-severe-day3 > :nth-child(1) { grid-column: 1; grid-row: 1 / 3; }
+        .layout-severe-day3 > :nth-child(2) { grid-column: 2 / 5; grid-row: 1; }
+        .layout-severe-day3 > :nth-child(3) { grid-column: 2; grid-row: 2; }
+        .layout-severe-day3 > :nth-child(4) { grid-column: 3; grid-row: 2; }
+        .layout-severe-day3 > :nth-child(5) { grid-column: 4; grid-row: 2; }
+        .layout-severe-simple { 
+            display: grid; 
+            grid-template-columns: 1fr 1fr; 
+            gap: 25px;
+        }
+        .layout-winter {
+            display: grid; 
+            grid-template-columns: 1fr 1fr 1fr;
+            grid-template-rows: 1fr 1fr;
+            gap: 18px;
+        }
+        .layout-winter > :first-child { 
+            grid-column: 1;
+            grid-row: 1 / 3;
+        }
+        .layout-winter > :nth-child(5) {
+            grid-column: 3;
+            grid-row: 2;
+        }
+        .forecast-image {
+            width: 100%; 
+            background: white;
+            border-radius: 8px;
+            box-shadow: 0 3px 8px rgba(0,0,0,0.4);
+            overflow: hidden;
+            position: relative;
+            cursor: pointer;
+            transition: transform 0.2s;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            min-height: 250px;
+        }
+        .forecast-image:hover {
+            transform: scale(1.02);
+        }
+        .forecast-image img { 
+            width: 100%; 
+            height: 100%;
+            display: block;
+            object-fit: contain;
+        }
+        .forecast-image.winter-single {
+            max-height: 65vh;
+            width: 100%;
+        }
+        .forecast-image.winter-single img {
+            max-height: 65vh;
+            width: 100%;
+            height: auto;
+            object-fit: contain;
+        }
+        .risk-text { 
+            text-align: center; 
+            padding: 20px;
+            display: flex;
+            flex-direction: column;
+            justify-content: center;
+            align-items: center;
+        }
+        .risk-label {
+            color: #1a1a1a; 
+            font-size: 38px; 
+            font-weight: 900;
+            font-style: italic; 
+            text-transform: uppercase;
+            margin-bottom: 15px; 
+            text-shadow: 2px 2px 4px rgba(0,0,0,0.3);
+        }
+        .risk-item {
+            color: #1a1a1a;
+            font-size: 32px;
+            font-weight: 900;
+            font-style: italic;
+            text-transform: uppercase;
+            margin: 8px 0;
+            text-shadow: 2px 2px 4px rgba(0,0,0,0.3);
+        }
+        .info-box {
+            flex-shrink: 0; 
+            width: 340px;
+            min-width: 340px;
+            max-width: 340px;
+            background: linear-gradient(135deg, #707070, #606060);
+            border-radius: 25px; 
+            padding: 40px;
+            box-shadow: 0 5px 12px rgba(0,0,0,0.5);
+            display: flex; 
+            flex-direction: column;
+            align-items: center; 
+            justify-content: center; 
+            text-align: center;
+        }
+        .logo-placeholder {
+            width: 100%;
+        }
+        .logo-placeholder img {
+            width: 100%;
+            height: auto;
+        }
+        .page-content { display: none; }
+        .page-content.active { display: flex; gap: 25px; width: 100%; overflow: hidden; }
+        
+        /* Modal styles */
+        .modal {
+            display: none;
+            position: fixed;
+            z-index: 1000;
+            left: 0;
+            top: 0;
+            width: 100%;
+            height: 100%;
+            background-color: rgba(0,0,0,0.9);
+            align-items: center;
+            justify-content: center;
+        }
+        .modal.active {
+            display: flex;
+        }
+        .modal-content {
+            max-width: 95%;
+            max-height: 95%;
+            object-fit: contain;
+        }
+        .close-modal {
+            position: absolute;
+            top: 20px;
+            right: 40px;
+            color: #f1f1f1;
+            font-size: 50px;
+            font-weight: bold;
+            cursor: pointer;
+        }
+        
+        @media (max-width: 1600px) {
+            .header-title { font-size: 36px; }
+            .category-tab { font-size: 32px; padding: 18px 24px; }
+        }
+        
+        @media (max-width: 1400px) {
+            .container { flex-direction: column; }
+            .sidebar { 
+                width: 100%; 
+                display: flex; 
+                gap: 10px; 
+                overflow-x: auto;
+                flex-wrap: wrap;
+            }
+            .day-button { 
+                min-width: 100px;
+                flex: 1;
+            }
+            .content-area { flex-direction: column; }
+            .info-box { 
+                width: 100%;
+                padding: 30px;
+            }
+            .forecast-section {
+                padding: 25px;
+            }
+            .layout-flooding {
+                flex-direction: column;
+            }
+            .layout-severe-detailed { 
+                grid-template-columns: 1fr;
+                gap: 15px;
+            }
+            .layout-severe-detailed > :first-child {
+                grid-column: 1;
+            }
+            .layout-severe-day3 {
+                grid-template-columns: 1fr;
+                grid-template-rows: auto;
+            }
+            .layout-severe-day3 > :nth-child(1) { 
+                grid-column: 1; 
+                grid-row: auto; 
+            }
+            .layout-severe-day3 > :nth-child(2) { 
+                grid-column: 1; 
+                grid-row: auto; 
+            }
+            .layout-severe-simple { 
+                grid-template-columns: 1fr;
+                gap: 15px;
+            }
+            .layout-winter { 
+                grid-template-columns: 1fr;
+                grid-template-rows: auto;
+            }
+            .layout-winter > :first-child {
+                grid-column: 1;
+                grid-row: auto;
+            }
+            .layout-winter > :nth-child(5) {
+                grid-column: 1;
+                grid-row: auto;
+            }
+            .forecast-image {
+                min-height: 200px;
+            }
+            .forecast-image.winter-single {
+                max-height: 60vh;
+            }
+            .risk-label {
+                font-size: 32px;
+            }
+            .risk-item {
+                font-size: 28px;
+            }
+        }
+        
+        @media (max-width: 768px) {
+            .header {
+                flex-direction: column;
+                padding: 15px;
+                text-align: center;
+            }
+            .header-left {
+                flex-direction: column;
+            }
+            .logo {
+                margin-right: 0;
+                margin-bottom: 15px;
+            }
+            .header-title {
+                font-size: 28px;
+                letter-spacing: 1px;
+            }
+            .utc-time {
+                font-size: 24px;
+                margin-top: 10px;
+            }
+            .category-tab {
+                font-size: 24px;
+                padding: 15px 20px;
+            }
+            .day-button {
+                font-size: 18px;
+                padding: 12px 8px;
+            }
+            .sidebar {
+                gap: 8px;
+            }
+            .risk-label {
+                font-size: 28px;
+            }
+            .risk-item {
+                font-size: 24px;
+            }
+            .forecast-section {
+                padding: 20px;
+            }
+            .info-box {
+                padding: 25px;
+            }
+        }
+        
+        @media (max-width: 480px) {
+            .header-title {
+                font-size: 22px;
+            }
+            .category-tab {
+                font-size: 20px;
+                padding: 12px 15px;
+            }
+            .day-button {
+                font-size: 16px;
+                padding: 10px 6px;
+                min-width: 80px;
+            }
+            .risk-label {
+                font-size: 24px;
+            }
+            .risk-item {
+                font-size: 20px;
+            }
+        }
+    </style>
+</head>
+<body>
+    <div class="header">
+        <div class="header-left">
+            <div class="logo">
+                <img src="https://i.postimg.cc/Qtqpw4wV/Wx-Eye-Patch-1-Wx-Eye-General-Logo.png" alt="WeatherEye Logo">
+            </div>
+            <h1 class="header-title">PROJECT WEATHER<span class="yellow">EYE</span> FORECASTING</h1>
+        </div>
+        <div class="utc-time" id="utcTime">00:00 UTC</div>
+    </div>
+    <div class="container">
+        <div class="sidebar">
+            <button class="day-button active" onclick="selectDay(1)">DAY 1</button>
+            <button class="day-button" onclick="selectDay(2)">DAY 2</button>
+            <button class="day-button" onclick="selectDay(3)">DAY 3</button>
+            <button class="day-button" onclick="selectDay(4)">DAY 4</button>
+            <button class="day-button" onclick="selectDay(5)">DAY 5</button>
+            <button class="day-button" onclick="selectDay(6)">DAY 6</button>
+            <button class="day-button" onclick="selectDay(7)">DAY 7</button>
+            <button class="day-button" onclick="selectDay(8)">DAY 8</button>
+            <button class="day-button" id="cycleBtn" onclick="toggleCycle()">CYCLE ALL</button>
+            <div id="cycleControls" style="display: none; margin-top: 10px; padding: 15px; background: rgba(0,0,0,0.3); border-radius: 12px;">
+                <div style="display: flex; align-items: center; gap: 10px; margin-bottom: 10px;">
+                    <input type="number" id="cycleInterval" value="10" min="1" max="60" 
+                           style="width: 60px; padding: 8px; border-radius: 8px; border: 2px solid #f4d03f; 
+                           font-size: 18px; font-weight: bold; text-align: center;">
+                    <span style="color: white; font-size: 16px; font-weight: bold;">seconds</span>
+                </div>
+                <button onclick="startCycle()" style="width: 100%; padding: 10px; background: linear-gradient(135deg, #00cc00, #009900); 
+                        border: none; border-radius: 8px; color: white; font-weight: bold; font-size: 16px; cursor: pointer; margin-bottom: 8px;">
+                    START
+                </button>
+                <button onclick="stopCycle()" style="width: 100%; padding: 10px; background: linear-gradient(135deg, #ff4444, #cc0000); 
+                        border: none; border-radius: 8px; color: white; font-weight: bold; font-size: 16px; cursor: pointer;">
+                    STOP
+                </button>
+            </div>
+        </div>
+        <div class="main-content">
+            <div class="category-tabs" id="tabs">
+                <button class="category-tab active" onclick="selectCat('severe')">SEVERE</button>
+                <button class="category-tab" onclick="selectCat('winter')">WINTER</button>
+                <button class="category-tab" onclick="selectCat('flooding')">FLOODING</button>
+            </div>
+            <div class="content-area" id="content"></div>
+        </div>
+    </div>
+    
+    <div class="modal" id="imageModal" onclick="closeModal()">
+        <span class="close-modal">&times;</span>
+        <img class="modal-content" id="modalImage">
+    </div>
+    
+    <script>
+        const secondLogo = 'https://i.postimg.cc/3xFcp7nh/PWE-Snow-Logo-Transparent.png';
+        let cycleInterval = null;
+        let isCycling = false;
+        let cacheBuster = Date.now();
+        
+        // Update UTC time display
+        function updateUTCTime() {
+            const now = new Date();
+            const hours = String(now.getUTCHours()).padStart(2, '0');
+            const minutes = String(now.getUTCMinutes()).padStart(2, '0');
+            document.getElementById('utcTime').textContent = `${hours}:${minutes} UTC`;
+        }
+        
+        // Update time every minute
+        updateUTCTime();
+        setInterval(updateUTCTime, 60000);
+        
+        // Update cache buster every 5 minutes to force image refresh
+        setInterval(() => {
+            cacheBuster = Date.now();
+            render(); // Re-render to apply new cache buster to all images
+        }, 5 * 60 * 1000); // 5 minutes
+        
+        function addCacheBuster(url) {
+            if (!url) return url;
+            const separator = url.includes('?') ? '&' : '?';
+            return `${url}${separator}_=${cacheBuster}`;
+        }
+        
+        const data = {
+            1: {
+                severe: {
+                    layout: 'detailed',
+                    images: [
+                        'https://schumacher.atmos.colostate.edu/hilla/csu_mlp/latest/day1_3panel_latest.png',
+                        'https://www.spc.noaa.gov/products/outlook/day1otlk.gif',
+                        'https://www.spc.noaa.gov/products/outlook/day1probotlk_torn.gif',
+                        'https://www.spc.noaa.gov/products/outlook/day1probotlk_hail.gif',
+                        'https://www.spc.noaa.gov/products/outlook/day1probotlk_wind.gif'
+                    ],
+                    info: { type: 'risk', labels: ['RISK:', 'TORNADO:', 'HAIL:', 'WIND:'] }
+                },
+                winter: {
+                    layout: 'winter',
+                    images: [
+                        'https://www.wpc.ncep.noaa.gov/wwd/wssi/images/WSSI_Overall_Day1_CONUS_Day1.png',
+                        'https://www.wpc.ncep.noaa.gov/wwd/day1_psnow_gt_04_conus.gif',
+                        'https://www.wpc.ncep.noaa.gov/wwd/day1_psnow_gt_08_conus.gif',
+                        'https://www.wpc.ncep.noaa.gov/wwd/day1_psnow_gt_12_conus.gif',
+                        secondLogo
+                    ],
+                    info: null
+                },
+                flooding: {
+                    layout: 'flooding',
+                    images: ['https://www.wpc.ncep.noaa.gov/qpf/94ewbg.gif'],
+                    info: { type: 'flooding' }
+                }
+            },
+            2: {
+                severe: {
+                    layout: 'detailed',
+                    images: [
+                        'https://schumacher.atmos.colostate.edu/hilla/csu_mlp/latest/day2_3panel_latest.png',
+                        'https://www.spc.noaa.gov/products/outlook/day2otlk.gif',
+                        'https://www.spc.noaa.gov/products/outlook/day2probotlk_torn.gif',
+                        'https://www.spc.noaa.gov/products/outlook/day2probotlk_hail.gif',
+                        'https://www.spc.noaa.gov/products/outlook/day2probotlk_wind.gif'
+                    ],
+                    info: { type: 'risk', labels: ['RISK:', 'TORNADO:', 'HAIL:', 'WIND:'] }
+                },
+                winter: {
+                    layout: 'winter',
+                    images: [
+                        'https://www.wpc.ncep.noaa.gov/wwd/wssi/images/WSSI_Overall_Day2_CONUS_Day2.png',
+                        'https://www.wpc.ncep.noaa.gov/wwd/day2_psnow_gt_04_conus.gif',
+                        'https://www.wpc.ncep.noaa.gov/wwd/day2_psnow_gt_08_conus.gif',
+                        'https://www.wpc.ncep.noaa.gov/wwd/day2_psnow_gt_12_conus.gif',
+                        secondLogo
+                    ],
+                    info: null
+                },
+                flooding: {
+                    layout: 'flooding',
+                    images: ['https://www.wpc.ncep.noaa.gov/qpf/98ewbg.gif'],
+                    info: { type: 'flooding' }
+                }
+            },
+            3: {
+                severe: {
+                    layout: 'day3',
+                    images: [
+                        'https://www.spc.noaa.gov/products/outlook/day3otlk.gif',
+                        'https://schumacher.atmos.colostate.edu/weather/csu_mlp/archive/severe_gefso_2021_day3/2026010300/severe_ml_day3_all_gefso_010612.png',
+                        'https://www.spc.noaa.gov/products/outlook/day3prob.gif',
+                        'https://schumacher.atmos.colostate.edu/hilla/csu_mlp/latest/day3_nospc_latest.png'
+                    ],
+                    info: { type: 'risk', labels: ['RISK:', 'CATEGORICAL:'] }
+                },
+                winter: {
+                    layout: 'winter',
+                    images: [
+                        'https://www.wpc.ncep.noaa.gov/wwd/wssi/images/WSSI_Overall_Day3_CONUS_Day3.png',
+                        'https://www.wpc.ncep.noaa.gov/wwd/day3_psnow_gt_04_conus.gif',
+                        'https://www.wpc.ncep.noaa.gov/wwd/day3_psnow_gt_08_conus.gif',
+                        'https://www.wpc.ncep.noaa.gov/wwd/day3_psnow_gt_12_conus.gif',
+                        secondLogo
+                    ],
+                    info: null
+                },
+                flooding: {
+                    layout: 'flooding',
+                    images: ['https://www.wpc.ncep.noaa.gov/qpf/99ewbg.gif'],
+                    info: { type: 'flooding' }
+                }
+            },
+            4: {
+                severe: {
+                    layout: 'simple',
+                    images: [
+                        'https://www.spc.noaa.gov/products/exper/day4-8/day4prob.gif',
+                        'https://schumacher.atmos.colostate.edu/hilla/csu_mlp/latest/day4_nospc_latest.png'
+                    ],
+                    info: null
+                },
+                winter: {
+                    layout: 'single',
+                    images: ['https://www.wpc.ncep.noaa.gov/wwd/pwpf_d47/gif/prbww_sn25_DAY4_conus.gif'],
+                    info: null
+                },
+                flooding: {
+                    layout: 'flooding',
+                    images: ['https://www.wpc.ncep.noaa.gov/qpf/ero_d45/images/d4wbg.gif'],
+                    info: { type: 'flooding' }
+                }
+            },
+            5: {
+                severe: {
+                    layout: 'simple',
+                    images: [
+                        'https://www.spc.noaa.gov/products/exper/day4-8/day5prob.gif',
+                        'https://schumacher.atmos.colostate.edu/hilla/csu_mlp/latest/day5_nospc_latest.png'
+                    ],
+                    info: null
+                },
+                winter: {
+                    layout: 'single',
+                    images: ['https://www.wpc.ncep.noaa.gov/wwd/pwpf_d47/gif/prbww_sn25_DAY5_conus.gif'],
+                    info: null
+                },
+                flooding: {
+                    layout: 'flooding',
+                    images: ['https://www.wpc.ncep.noaa.gov/qpf/ero_d45/images/d5wbg.gif'],
+                    info: { type: 'flooding' }
+                }
+            },
+            6: {
+                severe: {
+                    layout: 'simple',
+                    images: [
+                        'https://www.spc.noaa.gov/products/exper/day4-8/day6prob.gif',
+                        'https://schumacher.atmos.colostate.edu/hilla/csu_mlp/latest/day6_nospc_latest.png'
+                    ],
+                    info: null
+                },
+                winter: {
+                    layout: 'single',
+                    images: ['https://www.wpc.ncep.noaa.gov/wwd/pwpf_d47/gif/prbww_sn25_DAY6_conus.gif'],
+                    info: null
+                }
+            },
+            7: {
+                severe: {
+                    layout: 'simple',
+                    images: [
+                        'https://www.spc.noaa.gov/products/exper/day4-8/day7prob.gif',
+                        'https://schumacher.atmos.colostate.edu/hilla/csu_mlp/latest/day7_nospc_latest.png'
+                    ],
+                    info: null
+                },
+                winter: {
+                    layout: 'single',
+                    images: ['https://www.wpc.ncep.noaa.gov/wwd/pwpf_d47/gif/prbww_sn25_DAY7_conus.gif'],
+                    info: null
+                }
+            },
+            8: {
+                severe: {
+                    layout: 'simple',
+                    images: [
+                        'https://www.spc.noaa.gov/products/exper/day4-8/day8prob.gif',
+                        'https://schumacher.atmos.colostate.edu/hilla/csu_mlp/latest/day8_nospc_latest.png'
+                    ],
+                    info: null
+                }
+            }
+        };
+        let day = 1, cat = 'severe';
+        
+        function selectDay(d) {
+            day = d;
+            document.querySelectorAll('.day-button').forEach((b, i) => b.classList.toggle('active', i === d - 1));
+            updateTabs();
+            render();
+        }
+        
+        function selectCat(c) {
+            cat = c;
+            updateTabs();
+            render();
+        }
+        
+        function updateTabs() {
+            const tabs = document.querySelectorAll('.category-tab');
+            const hasFlooding = day <= 5;
+            const hasWinter = day <= 7;
+            
+            tabs[0].classList.toggle('active', cat === 'severe');
+            tabs[1].classList.toggle('active', cat === 'winter');
+            tabs[1].classList.toggle('hidden', !hasWinter);
+            tabs[2].classList.toggle('active', cat === 'flooding');
+            tabs[2].classList.toggle('hidden', !hasFlooding);
+            
+            if (!hasFlooding && cat === 'flooding') { cat = 'severe'; selectCat('severe'); }
+            if (!hasWinter && cat === 'winter') { cat = 'severe'; selectCat('severe'); }
+        }
+        
+        function openModal(imgSrc) {
+            const modal = document.getElementById('imageModal');
+            const modalImg = document.getElementById('modalImage');
+            modal.classList.add('active');
+            modalImg.src = imgSrc;
+        }
+        
+        function closeModal() {
+            document.getElementById('imageModal').classList.remove('active');
+        }
+        
+        function render() {
+            const c = document.getElementById('content');
+            const d = data[day]?.[cat];
+            if (!d) {
+                c.innerHTML = '<div class="forecast-section" style="flex:1"><div style="color:white;text-align:center;padding:40px;font-size:24px">No forecast available</div></div>';
+                return;
+            }
+            let html = '<div class="page-content active">';
+            
+            if (d.layout === 'single') {
+                html += `<div class="forecast-section full-width">
+                    <div class="forecast-image winter-single" onclick="openModal('${addCacheBuster(d.images[0])}')">
+                        <img src="${addCacheBuster(d.images[0])}" alt="Forecast">
+                    </div>
+                </div>`;
+            } else if (d.layout === 'flooding') {
+                html += '<div class="forecast-section">';
+                html += `<div class="forecast-image winter-single" onclick="openModal('${addCacheBuster(d.images[0])}')">
+                    <img src="${addCacheBuster(d.images[0])}" alt="Flooding Map">
+                </div>`;
+                html += '</div>';
+                if (d.info) {
+                    html += '<div class="info-box">';
+                    html += '<div class="risk-text">';
+                    html += '<div class="risk-label">EXCESSIVE</div>';
+                    html += '<div class="risk-label">RAINFALL:</div>';
+                    html += '</div></div>';
+                }
+            } else {
+                html += '<div class="forecast-section">';
+                
+                if (d.layout === 'detailed') {
+                    html += `<div class="layout-severe-detailed">
+                        ${d.images.map(img => `<div class="forecast-image" onclick="openModal('${addCacheBuster(img)}')"><img src="${addCacheBuster(img)}" alt="Forecast"></div>`).join('')}
+                    </div>`;
+                } else if (d.layout === 'day3') {
+                    html += `<div class="layout-severe-day3">
+                        ${d.images.map(img => `<div class="forecast-image" onclick="openModal('${addCacheBuster(img)}')"><img src="${addCacheBuster(img)}" alt="Forecast"></div>`).join('')}
+                    </div>`;
+                } else if (d.layout === 'simple') {
+                    html += `<div class="layout-severe-simple">
+                        ${d.images.map(img => `<div class="forecast-image" onclick="openModal('${addCacheBuster(img)}')"><img src="${addCacheBuster(img)}" alt="Forecast"></div>`).join('')}
+                    </div>`;
+                } else if (d.layout === 'winter') {
+                    html += `<div class="layout-winter">
+                        ${d.images.map((img, i) => {
+                            if (i === 4) {
+                                return `<div class="logo-placeholder"><img src="${addCacheBuster(img)}" alt="Logo"></div>`;
+                            }
+                            return `<div class="forecast-image" onclick="openModal('${addCacheBuster(img)}')"><img src="${addCacheBuster(img)}" alt="Winter Forecast"></div>`;
+                        }).join('')}
+                    </div>`;
+                }
+                html += '</div>';
+                
+                if (d.info) {
+                    html += '<div class="info-box">';
+                    if (d.info.type === 'risk') {
+                        html += '<div class="risk-text">';
+                        d.info.labels.forEach(label => {
+                            html += `<div class="risk-item">${label}</div>`;
+                        });
+                        html += '</div>';
+                    }
+                    html += '</div>';
+                }
+            }
+            html += '</div>';
+            c.innerHTML = html;
+        }
+        
+        function toggleCycle() {
+            const controls = document.getElementById('cycleControls');
+            const btn = document.getElementById('cycleBtn');
+            
+            if (controls.style.display === 'none') {
+                controls.style.display = 'block';
+                btn.classList.add('active');
+            } else {
+                controls.style.display = 'none';
+                btn.classList.remove('active');
+                stopCycle();
+            }
+        }
+        
+        function startCycle() {
+            if (isCycling) return;
+            
+            isCycling = true;
+            const seconds = parseInt(document.getElementById('cycleInterval').value) || 10;
+            
+            // Build list of all valid day/category combinations
+            const sequence = [];
+            for (let d = 1; d <= 8; d++) {
+                if (data[d].severe) sequence.push({day: d, cat: 'severe'});
+                if (data[d].winter) sequence.push({day: d, cat: 'winter'});
+                if (data[d].flooding) sequence.push({day: d, cat: 'flooding'});
+            }
+            
+            let currentIndex = 0;
+            
+            // Start cycling
+            function cycleNext() {
+                if (!isCycling) return;
+                
+                const item = sequence[currentIndex];
+                day = item.day;
+                cat = item.cat;
+                
+                document.querySelectorAll('.day-button').forEach((b, i) => {
+                    if (i === day - 1) {
+                        b.classList.add('active');
+                    } else if (i < 8) { // Don't affect cycle button
+                        b.classList.remove('active');
+                    }
+                });
+                
+                updateTabs();
+                render();
+                
+                currentIndex = (currentIndex + 1) % sequence.length;
+                cycleInterval = setTimeout(cycleNext, seconds * 1000);
+            }
+            
+            cycleNext();
+        }
+        
+        function stopCycle() {
+            isCycling = false;
+            if (cycleInterval) {
+                clearTimeout(cycleInterval);
+                cycleInterval = null;
+            }
+        }
+        
+        updateTabs();
+        render();
+    </script>
+</body>
+</html>
